@@ -1,5 +1,49 @@
+# Python environments and generated files
 .venv/
+venv/
 __pycache__/
 *.py[cod]
-data/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv-cache/
+
+# Local secrets and machine-specific settings
+config.py
+config.local.py
 .env
+.env.*
+!.env.example
+secrets/
+credentials/
+*.token
+*.secret
+*.secrets
+credentials*.json
+service-account*.json
+secrets.json
+
+# Local application data, uploads, databases and logs
+data/
+instance/
+uploads/
+logs/
+*.log
+*.db
+*.sqlite
+*.sqlite3
+
+# Private keys and local cloud/SSH configuration
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+.aws/
+.ssh/
+.kube/
+
+# Build output
+build/
+dist/
