@@ -14,8 +14,11 @@ Aplicación web local para gestionar una rotisería en España. Incluye dashboar
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+if (-not (Test-Path config.py)) { Copy-Item config.example.py config.py }
 python app.py
 ```
+
+`config.py` es configuración local y está excluido de Git. Ajusta allí las rutas propias del equipo o usa las variables de entorno documentadas en la plantilla. No pegues contraseñas ni claves en el código versionado.
 
 Si no tienes el lanzador `py`, pero tienes `uv`, puedes crear el entorno con `uv venv --python 3.15 .venv`, instalar con `uv pip install --python .venv\Scripts\python.exe -r requirements.txt` y arrancar con `.\.venv\Scripts\python.exe app.py`.
 
