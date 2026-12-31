@@ -8,6 +8,7 @@ The project has no numbered releases yet; earlier work is grouped by date from t
 
 ### Added
 
+- AGPL-3.0 license.
 - Automated functional tests for purchases, their catalogue and the test automation skill.
 - Ten integration tests covering the flow from supplier to sale.
 - `scripts/verify.py`, which compiles the code, checks documentation links and runs the tests, and a GitHub Actions workflow that runs it on Python 3.11 and 3.15.

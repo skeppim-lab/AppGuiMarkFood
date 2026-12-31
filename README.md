@@ -149,3 +149,11 @@ Routes, tables, transactions and known limitations are described in [docs/MODULE
 ## GuiMarkFood identity
 
 The interface creates the visual identity from scratch: a warm, approachable brand, a stamp-like "G" symbol, a cream base, tomato red for actions, grass green for correct states and legible system typography. It is designed for desktop, tablet and mobile.
+
+## License
+
+Copyright (C) 2026 marielS
+
+GuiMarkFood is free software under the [GNU Affero General Public License v3.0](LICENSE), without any warranty. You may use, study, modify and share it. If you distribute it, or let others use a modified version over a network, you must offer them its source code under the same license.
+
+Third-party packages keep their own licenses. PyMuPDF, used to read PDF files, is available under AGPL-3.0 or a commercial license.
