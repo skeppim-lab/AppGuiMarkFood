@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import math
+import sqlite3
 from datetime import date
 
 from flask import Blueprint, current_app, flash, redirect, request, url_for
 
-from database import get_db, record_movement
+from database import get_db, record_movement, transaction
 
 
 def create_purchases_blueprint(render_page):
@@ -93,11 +95,13 @@ def create_purchases_blueprint(render_page):
                     if ingredient is None:
                         raise ValueError("Uno de los insumos seleccionados ya no está disponible.")
                     quantity, unit_cost = float(quantity_text), float(cost_text or 0)
+                    if not (math.isfinite(quantity) and math.isfinite(unit_cost)):
+                        raise ValueError("La cantidad y el coste deben ser números válidos.")
                     if quantity <= 0 or unit_cost < 0:
                         raise ValueError("Las cantidades deben ser positivas y el coste no puede ser negativo.")
                     if expiration:
                         date.fromisoformat(expiration)
-                    lines.append((ingredient.id, quantity, round(unit_cost, 4), (lot_code or "").strip(), expiration or None))
+                    lines.append((ingredient["id"], quantity, round(unit_cost, 4), (lot_code or "").strip(), expiration or None))
                 if not lines:
                     raise ValueError("Añade al menos un insumo a la compra.")
                 purchase_date = request.form.get("fecha") or date.today().isoformat()
@@ -185,7 +189,7 @@ def create_purchases_blueprint(render_page):
             if purchase["estado"] != "borrador":
                 flash("Solo se pueden recibir compras pendientes.", "error")
                 return redirect(url_for("purchases.detail", purchase_id=purchase_id))
-            lines = con.execute("SELECT * FROM compras_lineas WHERE compra_id=? ORDER BY id", (purchase_id,)).fetchall()
+            lines = con.execute("SELECT l.*,i.nombre insumo_nombre FROM compras_lineas l JOIN insumos i ON i.id=l.insumo_id WHERE l.compra_id=? ORDER BY l.id", (purchase_id,)).fetchall()
             if not lines:
                 raise ValueError("La compra no tiene líneas para recibir.")
             for line in lines:
@@ -195,6 +199,7 @@ def create_purchases_blueprint(render_page):
                     (line["insumo_id"], line["codigo_lote"], date.today().isoformat(), line["vencimiento"], line["cantidad"], line["cantidad"], line["coste_unitario"], f"Compra #{purchase_id:04d}"),
                 )
                 con.execute("UPDATE compras_lineas SET cantidad_recibida=?,lote_id=? WHERE id=?", (line["cantidad"], cur.lastrowid, line["id"]))
+                record_movement("Entrada de insumo", f"insumo:{line['insumo_id']}", f"Compra #{purchase_id:04d} · +{line['cantidad']:g} {line['insumo_nombre']} · lote {line['codigo_lote'] or cur.lastrowid}")
             con.execute("UPDATE compras_cabecera SET estado='recibida',recibida_en=CURRENT_TIMESTAMP WHERE id=?", (purchase_id,))
             record_movement("Compra recibida", purchase_id, f"Compra #{purchase_id:04d} · {len(lines)} línea(s) · €{purchase['subtotal']:.2f}")
             con.commit()
@@ -246,7 +251,34 @@ def create_purchases_blueprint(render_page):
         suppliers = con.execute(
             "SELECT p.*,COUNT(c.id) compras FROM proveedores p LEFT JOIN compras_cabecera c ON c.proveedor_id=p.id GROUP BY p.id ORDER BY p.nombre"
         ).fetchall()
-        body = STYLE + """<div class="heading"><div><div class="eyebrow"><a href="/compras">Compras</a> / Proveedores</div><h1>Proveedores</h1><p>Contactos de confianza para el abastecimiento de la cocina.</p></div><a class="btn outline" href="/compras">← Volver a compras</a></div><div class="grid two"><section class="card"><h2>Nuevo proveedor</h2><form method="post"><div class="formgrid"><div class="field full"><label>Nombre comercial *</label><input name="nombre" required maxlength="120" placeholder="Mercado Fresco S.L."></div><div class="field"><label>CIF / NIF</label><input name="cif" maxlength="20"></div><div class="field"><label>Teléfono</label><input name="telefono" maxlength="40" type="tel"></div><div class="field full"><label>Correo electrónico</label><input name="email" maxlength="150" type="email"></div><div class="field full"><label>Notas</label><textarea name="notas" maxlength="500" placeholder="Días de reparto, condiciones…"></textarea></div></div><div class="actions"><button class="btn">Guardar proveedor</button></div></form></section><section class="card"><h2>Directorio</h2>{% if suppliers %}<div class="supplier-list">{% for s in suppliers %}<div class="supplier-item"><div><b>{{ s.nombre }}</b><div class="supplier-meta">{{ s.cif or 'Sin CIF' }}{% if s.telefono %} · {{ s.telefono }}{% endif %}{% if s.email %} · {{ s.email }}{% endif %}</div></div><span class="pill">{{ s.compras }} compras</span></div>{% endfor %}</div>{% else %}<div class="purchase-empty"><div class="empty-icon">🤝</div><h3>Tu red de proveedores empieza aquí</h3><p>Los datos de contacto agilizan el registro de cada compra.</p></div>{% endif %}</section></div>"""
+        body = STYLE + """<div class="heading"><div><div class="eyebrow"><a href="/compras">Compras</a> / Proveedores</div><h1>Proveedores</h1><p>Contactos de confianza para el abastecimiento de la cocina.</p></div><a class="btn outline" href="/compras">← Volver a compras</a></div><div class="grid two"><section class="card"><h2>Nuevo proveedor</h2><form method="post"><div class="formgrid"><div class="field full"><label>Nombre comercial *</label><input name="nombre" required maxlength="120" placeholder="Mercado Fresco S.L."></div><div class="field"><label>CIF / NIF</label><input name="cif" maxlength="20"></div><div class="field"><label>Teléfono</label><input name="telefono" maxlength="40" type="tel"></div><div class="field full"><label>Correo electrónico</label><input name="email" maxlength="150" type="email"></div><div class="field full"><label>Notas</label><textarea name="notas" maxlength="500" placeholder="Días de reparto, condiciones…"></textarea></div></div><div class="actions"><button class="btn">Guardar proveedor</button></div></form></section><section class="card"><h2>Directorio</h2>{% if suppliers %}<div class="supplier-list">{% for s in suppliers %}<div class="supplier-item"><div><b>{{ s.nombre }}</b><div class="supplier-meta">{{ s.cif or 'Sin CIF' }}{% if s.telefono %} · {{ s.telefono }}{% endif %}{% if s.email %} · {{ s.email }}{% endif %}</div></div><div style="text-align:right"><span class="pill">{{ s.compras }} compras</span>{% if not s.activo %} <span class="pill danger">Baja</span>{% endif %}<br><a href="/compras/proveedores/{{ s.id }}/editar"><u>Editar</u></a></div></div>{% endfor %}</div>{% else %}<div class="purchase-empty"><div class="empty-icon">🤝</div><h3>Tu red de proveedores empieza aquí</h3><p>Los datos de contacto agilizan el registro de cada compra.</p></div>{% endif %}</section></div>"""
         return page("Proveedores", body, suppliers=suppliers)
+
+    @bp.route("/compras/proveedores/<int:supplier_id>/editar", methods=["GET", "POST"])
+    def supplier_edit(supplier_id: int):
+        supplier = connection().execute("SELECT * FROM proveedores WHERE id=?", (supplier_id,)).fetchone()
+        if supplier is None:
+            flash("No encontramos ese proveedor.", "error")
+            return redirect(url_for("purchases.suppliers_page"))
+        values = dict(supplier)
+        if request.method == "POST":
+            values.update({key: request.form.get(key, "").strip() for key in ("nombre", "cif", "telefono", "email", "notas")})
+            values["activo"] = int(request.form.get("activo") == "1")
+            try:
+                if not values["nombre"]:
+                    raise ValueError("El nombre del proveedor es obligatorio.")
+                with transaction() as con:
+                    con.execute(
+                        "UPDATE proveedores SET nombre=:nombre,cif=:cif,telefono=:telefono,email=:email,notas=:notas,activo=:activo WHERE id=:id",
+                        values,
+                    )
+                flash("Proveedor actualizado.")
+                return redirect(url_for("purchases.suppliers_page"))
+            except ValueError as exc:
+                flash(str(exc), "error")
+            except sqlite3.IntegrityError:
+                flash("Ya existe un proveedor con ese nombre.", "error")
+        body = STYLE + """<div class="heading"><div><div class="eyebrow"><a href="/compras/proveedores">Proveedores</a> / Edición</div><h1>Editar proveedor</h1></div><a class="btn outline" href="/compras/proveedores">← Volver</a></div><form method="post" class="card"><div class="formgrid"><div class="field full"><label>Nombre comercial *</label><input name="nombre" required maxlength="120" value="{{ s.nombre }}"></div><div class="field"><label>CIF / NIF</label><input name="cif" maxlength="20" value="{{ s.cif }}"></div><div class="field"><label>Teléfono</label><input name="telefono" maxlength="40" type="tel" value="{{ s.telefono }}"></div><div class="field full"><label>Correo electrónico</label><input name="email" maxlength="150" type="email" value="{{ s.email }}"></div><div class="field full"><label>Notas</label><textarea name="notas" maxlength="500">{{ s.notas }}</textarea></div></div><p><label><input type="checkbox" name="activo" value="1" {{ 'checked' if s.activo else '' }}> Activo: disponible para nuevas compras</label></p><div class="actions"><button class="btn">Guardar cambios</button></div></form>"""
+        return page("Editar proveedor", body, s=values)
 
     return bp

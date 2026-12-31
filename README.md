@@ -1,28 +1,52 @@
-# GuiMarkFood · Gestión de rotisería
+# GuiMarkFood · Rotisserie management
 
-Aplicación web local para gestionar una rotisería en España. Incluye dashboard, insumos, compras, lotes y vencimientos, recetas con OCR, producción, ventas, costeo y alertas. Compras incluye proveedores, pedidos de varias líneas, recepción controlada y trazabilidad por lote.
+Local web application for running a rotisserie in Spain. It covers a dashboard, ingredients, purchases, lots and expiration dates, recipes with OCR, production orders, finished products, sales, costing and alerts. Purchases include suppliers, multi-line orders, controlled receiving and lot traceability.
 
-## Requisitos
+## Intended use
 
-- Python 3.10 o posterior.
-- Tesseract OCR instalado en el equipo para reconocer imágenes y PDF escaneados. Los PDF que ya contienen texto se leen directamente. Para escaneos, la aplicación usa los modelos `spa.traineddata` y `eng.traineddata` de la carpeta `data/` si ambos están presentes; si no, Tesseract debe tener esos idiomas instalados en su carpeta `tessdata`.
-- Para correo saliente: credenciales SMTP del proveedor de correo.
+GuiMarkFood is a **simple, single-user, non-concurrent application**: one shop, one running instance and one person operating it at a time. It is not designed for simultaneous users, parallel writes or several instances sharing a database. See [decision 0002](docs/decisions/0002-single-user-non-concurrent.md).
 
-## Instalar y arrancar en Windows (PowerShell)
+It runs **locally and without internet access**. All pages, calculations, alerts and OCR work offline; only the initial installation needs downloaded files. See [decision 0004](docs/decisions/0004-offline-operation.md).
+
+## Documentation
+
+All project documentation is written in English. The application interface is in Spanish.
+
+| Document | Contents |
+| --- | --- |
+| [CHANGELOG.md](CHANGELOG.md) | Record of work and improvements |
+| [CONFIGURATION.md](CONFIGURATION.md) | Settings, credentials and permissions |
+| [SECURITY.md](SECURITY.md) | Security model and reporting |
+| [docs/MODULES.md](docs/MODULES.md) | Technical documentation of each module |
+| [Test/TEST_CASES.md](Test/TEST_CASES.md) | Automated test catalogue |
+| [requisitos_guimarkfood.md](requisitos_guimarkfood.md) | Requirements |
+| [Decision 0001](docs/decisions/0001-compras-y-recepcion.md) | Purchase lifecycle |
+| [Decision 0002](docs/decisions/0002-single-user-non-concurrent.md) | Single-user, non-concurrent use |
+| [Decision 0003](docs/decisions/0003-json-data-versioning.md) | JSON data versioning strategy |
+| [Decision 0004](docs/decisions/0004-offline-operation.md) | Operation without internet |
+| [Decision 0005](docs/decisions/0005-production-consumption.md) | Ingredient consumption in production |
+
+## Requirements
+
+- Python 3.11 or later.
+- Tesseract OCR installed on the computer to read images and scanned PDFs. PDFs that already contain text are read directly. For scans, the application uses the `spa.traineddata` and `eng.traineddata` models in `data/` when both are present; otherwise Tesseract must have those languages in its own `tessdata` folder.
+- For outgoing email: SMTP credentials from the email provider.
+
+## Install and start on Windows (PowerShell)
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes -r requirements-lock.txt
 if (-not (Test-Path config.py)) { Copy-Item config.example.py config.py }
 python app.py
 ```
 
-`config.py` es configuración local y está excluido de Git. Ajusta allí las rutas propias del equipo o usa las variables de entorno documentadas en la plantilla. No pegues contraseñas ni claves en el código versionado.
+`config.py` is local configuration and is excluded from Git. Set the paths for your computer there, or use the environment variables documented in the template. Do not put passwords or keys in versioned code.
 
-Si no tienes el lanzador `py`, pero tienes `uv`, puedes crear el entorno con `uv venv --python 3.15 .venv`, instalar con `uv pip install --python .venv\Scripts\python.exe -r requirements.txt` y arrancar con `.\.venv\Scripts\python.exe app.py`.
+If you do not have the `py` launcher but do have `uv`, create the environment with `uv venv --python 3.15 .venv`, install with `uv pip install --python .venv\Scripts\python.exe --require-hashes -r requirements-lock.txt` and start with `.\.venv\Scripts\python.exe app.py`.
 
-Para descargar los modelos de idioma en Windows y mantenerlos dentro de los datos locales del proyecto:
+To download the language models on Windows and keep them in the project's local data:
 
 ```powershell
 New-Item -ItemType Directory -Force data | Out-Null
@@ -30,61 +54,98 @@ Invoke-WebRequest https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/
 Invoke-WebRequest https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/spa.traineddata -OutFile data/spa.traineddata
 ```
 
-Los modelos `eng` y `spa` están publicados por el proyecto oficial [tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast). La versión `fast` está pensada para OCR de uso general en Tesseract 4 y 5.
+The `eng` and `spa` models are published by the official [tesseract-ocr/tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) project. The `fast` version is intended for general-purpose OCR in Tesseract 4 and 5.
 
-Abre <http://127.0.0.1:5000>. La base de datos se crea automáticamente en `data/guimarkfood.sqlite3`; los documentos subidos se guardan en `data/recetas/`.
+Open <http://127.0.0.1:5000>. The database is created automatically at `data/guimarkfood.sqlite3`; uploaded documents are stored in `data/recetas/`.
 
-En macOS/Linux, crea el entorno con `python3 -m venv .venv`, actívalo con `source .venv/bin/activate` e instala igual con `python -m pip install -r requirements.txt`.
+On macOS/Linux, create the environment with `python3 -m venv .venv`, activate it with `source .venv/bin/activate` and install in the same way with `python -m pip install --require-hashes -r requirements-lock.txt`.
 
-## Correo de alertas
+`requirements.txt` lists the accepted versions and `requirements-lock.txt` the exact tested ones with their hashes. After changing the first, regenerate the second with `uv pip compile requirements.txt --universal --python-version 3.11 --generate-hashes --no-header -o requirements-lock.txt`.
 
-Configura estas variables de entorno antes de arrancar:
+### Install on a computer without internet
 
-| Variable | Uso |
+On a computer **with** internet and the same Windows and Python versions, download the packages from the project root:
+
+```powershell
+python -m pip download --require-hashes -r requirements-lock.txt -d wheels
+```
+
+Copy the project with the `wheels` folder, the Python and Tesseract installers, and the two language models in `data/` to the shop computer. After installing Python and Tesseract there:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --no-index --find-links wheels --require-hashes -r requirements-lock.txt
+```
+
+### Update an existing installation
+
+Stop the application, copy the `data/` folder as a backup, replace the code, install the packages again and start it. The database is upgraded automatically at startup and existing data is kept.
+
+## Automated checks
+
+From the project root, in PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\verify.py
+```
+
+This single command compiles all the Python code, checks that relative links in the documentation resolve, and runs the functional, integration and regression tests. It returns a non-zero code if any step fails. The tests use temporary SQLite databases, do not modify local data and need no internet. To run only the tests, use `Test\run_tests.py`.
+
+GitHub Actions runs the same command on Windows with Python 3.11 and 3.15 on every push to `main` and every pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)). The application runs from source, so there is no packaged artifact to build.
+
+## Alert email (optional)
+
+Alerts are always available in the application. Email needs a reachable SMTP server, either on the local network or on the internet, so it can be left unconfigured.
+
+Set these environment variables before starting:
+
+| Variable | Use |
 | --- | --- |
-| `SMTP_HOST` | Servidor SMTP |
-| `SMTP_PORT` | Puerto TLS (por defecto `587`) |
-| `SMTP_USER` | Usuario SMTP |
-| `SMTP_PASSWORD` | Contraseña o clave de aplicación SMTP |
-| `SMTP_FROM` | Remitente (por defecto `SMTP_USER`) |
-| `ALERT_EMAIL_TO` | Dirección que recibe los avisos |
+| `SMTP_HOST` | SMTP server |
+| `SMTP_PORT` | TLS port (default `587`) |
+| `SMTP_USER` | SMTP user. If set, TLS is required; leave it empty for a local server without login |
+| `SMTP_PASSWORD` | SMTP password or app password |
+| `SMTP_FROM` | Sender (default `SMTP_USER`) |
+| `ALERT_EMAIL_TO` | Address that receives the alerts |
 
-No guardes credenciales en el código ni las compartas. El botón **Enviar resumen por correo** en Alertas envía los avisos activos.
+Do not store credentials in the code or share them. The **Enviar resumen por correo** button in Alertas appears when `SMTP_HOST` and `ALERT_EMAIL_TO` are set.
 
-## Recorrido inicial recomendado
+## Recommended first steps
 
-1. Crea los insumos con sus unidades y stock mínimo.
-2. Añade proveedores desde **Compras → Gestionar proveedores**.
-3. Registra una compra con una o varias líneas. Quedará pendiente y no cambiará el inventario hasta que confirmes la recepción.
-4. Al recibir, se crea un lote por línea (con fecha de vencimiento si se indicó) y se suma al inventario en una sola operación.
-5. Crea productos terminados y recetas con sus ingredientes y rendimiento.
-6. Registra producción; se consumen primero los lotes con vencimiento más próximo y se agrega producto elaborado al stock.
-7. Registra las ventas manuales; el stock terminado se descuenta automáticamente.
-8. Revisa coste estimado y alertas desde sus módulos.
+1. Create the ingredients (**Insumos**) with their units and minimum stock.
+2. Add suppliers from **Compras → Gestionar proveedores**.
+3. Register a purchase with one or more lines. It stays pending and does not change inventory until you confirm receipt.
+4. On receipt, one lot is created per line (with an expiration date if given) and added to inventory in a single operation.
+5. Create finished products in **Productos**, and recipes in **Recetas** with their ingredients, yield and associated product.
+6. In **Producción**, save an order as pending or confirm it at once. On confirmation, unexpired lots that expire soonest are consumed first and the finished product is added to stock.
+7. Register manual sales; finished stock is reduced automatically. Write off unsold food in **Productos**.
+8. Review cost and margin in **Costeo**, and pending work in the dashboard and **Alertas**.
+9. Adjust the expiration notice and dashboard sections in **Configuración**.
 
-## Estructura del proyecto
+## Project structure
 
-- `app.py`: crea y configura la aplicación Flask y registra los blueprints.
-- `database.py`: define el esquema SQLite, la conexión por contexto de solicitud, el cierre de conexiones, las consultas y el registro de movimientos; también migra el histórico de compras anterior.
-- `api.py`: endpoints de dashboard, inventario, recetas, producción, ventas, costeo y alertas.
-- `purchases.py`: blueprint de compras y proveedores, con su flujo de pedido y recepción.
-- `ui.py`: navegación, diseño compartido y renderizado de páginas.
-- `config.py`: rutas locales y configuración común del OCR.
+- `app.py`: creates and configures the Flask application and registers the blueprints.
+- `database.py`: SQLite schema, connections, query helpers, movement log and migration of the earlier purchase history.
+- `dashboard.py`, `inventory.py`, `purchases.py`, `recipes.py`, `products.py`, `production.py`, `sales.py`, `costing.py`, `alerts.py`, `settings.py`: one file per functional module.
+- `stock.py`: stock and recipe calculation rules shared by the modules.
+- `forms.py`: server-side validation and number formatting.
+- `ui.py`: navigation, shared layout and page rendering.
+- `config.py`: local paths and Tesseract location, copied from `config.example.py`.
+- `Test/`: automated tests and their catalogue.
+- `scripts/verify.py`: local and CI checks.
 
-Compras usa tablas separadas para cabecera y líneas para que se puedan añadir recepción parcial, edición controlada o documentos adjuntos sin mezclar esas reglas con las rutas del resto de módulos. Al iniciar, las compras del esquema anterior se migran de forma idempotente y se conserva la referencia a los lotes ya creados.
+Routes, tables, transactions and known limitations are described in [docs/MODULES.md](docs/MODULES.md).
 
-La decisión de separar pedido y recepción, incluidos sus límites y siguientes evoluciones, está registrada en [docs/decisions/0001-compras-y-recepcion.md](docs/decisions/0001-compras-y-recepcion.md).
+## Current scope and limits
 
-## Alcance actual y límites
+- Designed for a single shop and local/internal use by one person at a time. By default it listens only on `127.0.0.1`. Opening it to another device on a trusted network requires `HOST` and `GUIMARKFOOD_TRUSTED_HOSTS`; read [CONFIGURATION.md](CONFIGURATION.md) first, because there is no login or encryption. It does not make the application multi-user.
+- Manual sales; no POS, receipt printing or electronic invoicing.
+- OCR uses local Tesseract. The extracted text needs human review and can be pasted into the recipe form before saving. The application does not interpret ingredients, units or quantities automatically.
+- Purchases store the unit cost entered and use it to estimate ingredient cost. They do not break down VAT or replace an accounting or invoicing system.
+- Costing is approximate, based on the average of recorded unit costs. It excludes labor, energy, packaging and taxes.
+- The SQLite database and uploaded files hold the operating data. Back up the `data/` folder regularly, with the application stopped.
+- No SMTP provider has been configured and no real data has been loaded; both are installation settings.
 
-- Diseñado para un único local y uso local/interno. Por defecto escucha solo en `127.0.0.1`. Para otros dispositivos de la red local se puede establecer `HOST=0.0.0.0`, pero debe hacerse únicamente en una red de confianza; esta versión no incorpora inicio de sesión ni permisos.
-- Ventas manuales; no incluye POS, impresión de tickets ni facturación electrónica.
-- El OCR usa Tesseract local. La extracción requiere revisión humana; el texto reconocido se puede pegar en el formulario de receta antes de guardar. La aplicación no interpreta automáticamente ingredientes, unidades o cantidades.
-- Compras guarda el coste unitario que se introduce y lo usa para la estimación del coste de insumos. No desglosa IVA ni sustituye un sistema de contabilidad o facturación.
-- Costeo aproximado con promedio de costes unitarios registrados. No incluye mano de obra, energía, envases ni impuestos.
-- La base SQLite y los archivos subidos contienen los datos de operación. Haz copias de seguridad regulares de la carpeta `data/`.
-- No se ha configurado un proveedor SMTP ni se han cargado datos reales; son ajustes de instalación.
+## GuiMarkFood identity
 
-## Identidad de GuiMarkFood
-
-La interfaz crea la identidad visual desde cero: marca cálida y cercana, símbolo “G” tipo sello, base crema, rojo tomate para acciones, verde hierba para estados correctos y tipografía de sistema legible. Se ha diseñado para escritorio, tableta y móvil.
+The interface creates the visual identity from scratch: a warm, approachable brand, a stamp-like "G" symbol, a cream base, tomato red for actions, grass green for correct states and legible system typography. It is designed for desktop, tablet and mobile.

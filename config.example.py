@@ -18,12 +18,3 @@ DB_PATH = Path(os.getenv("GUIMARKFOOD_DATABASE", DATA_DIR / "guimarkfood.sqlite3
 # Set TESSERACT_EXE if Tesseract is installed outside PATH.
 _tesseract = os.getenv("TESSERACT_EXE") or shutil.which("tesseract") or "tesseract"
 TESSERACT_EXE = Path(_tesseract)
-
-
-def get_ocr_config() -> str:
-    """Use local Spanish/English trained data when both are available."""
-    has_english = (DATA_DIR / "eng.traineddata").exists()
-    has_spanish = (DATA_DIR / "spa.traineddata").exists()
-    if has_english and has_spanish:
-        return f'--tessdata-dir "{DATA_DIR}"'
-    return ""

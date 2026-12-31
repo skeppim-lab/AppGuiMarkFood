@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
 from flask import current_app, g
+
 SCHEMA = """
 PRAGMA foreign_keys=ON;
-CREATE TABLE IF NOT EXISTS insumos(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, categoria TEXT DEFAULT '', unidad TEXT NOT NULL DEFAULT 'kg', stock_min REAL NOT NULL DEFAULT 0, activo INTEGER NOT NULL DEFAULT 1);
+CREATE TABLE IF NOT EXISTS insumos(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL, categoria TEXT DEFAULT '', unidad TEXT NOT NULL DEFAULT 'kg', stock_min REAL NOT NULL DEFAULT 0, activo INTEGER NOT NULL DEFAULT 1, proveedor_id INTEGER REFERENCES proveedores(id) ON DELETE SET NULL);
 CREATE TABLE IF NOT EXISTS lotes(id INTEGER PRIMARY KEY, insumo_id INTEGER NOT NULL REFERENCES insumos(id), codigo TEXT DEFAULT '', fecha_entrada TEXT NOT NULL, vencimiento TEXT, cantidad_inicial REAL NOT NULL, cantidad REAL NOT NULL, coste_unitario REAL NOT NULL DEFAULT 0, origen TEXT DEFAULT 'Compra');
 CREATE TABLE IF NOT EXISTS compras(id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, proveedor TEXT DEFAULT '', insumo_id INTEGER NOT NULL REFERENCES insumos(id), cantidad REAL NOT NULL, coste_total REAL NOT NULL DEFAULT 0, lote_id INTEGER REFERENCES lotes(id));
 CREATE TABLE IF NOT EXISTS proveedores(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL UNIQUE, cif TEXT DEFAULT '', telefono TEXT DEFAULT '', email TEXT DEFAULT '', notas TEXT DEFAULT '', activo INTEGER NOT NULL DEFAULT 1, creado_en TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
@@ -23,7 +25,23 @@ CREATE TABLE IF NOT EXISTS receta_detalle(id INTEGER PRIMARY KEY, receta_id INTE
 CREATE TABLE IF NOT EXISTS produccion(id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, receta_id INTEGER NOT NULL REFERENCES recetas(id), cantidad REAL NOT NULL, producto_id INTEGER NOT NULL REFERENCES productos(id), merma REAL NOT NULL DEFAULT 0, notas TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS ventas(id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, producto_id INTEGER NOT NULL REFERENCES productos(id), cantidad REAL NOT NULL, precio_unitario REAL NOT NULL, medio_pago TEXT DEFAULT 'Efectivo');
 CREATE TABLE IF NOT EXISTS movimientos(id INTEGER PRIMARY KEY, fecha TEXT NOT NULL, tipo TEXT NOT NULL, referencia TEXT NOT NULL, detalle TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS produccion_consumos(id INTEGER PRIMARY KEY, produccion_id INTEGER NOT NULL REFERENCES produccion(id) ON DELETE CASCADE, insumo_id INTEGER NOT NULL REFERENCES insumos(id), lote_id INTEGER NOT NULL REFERENCES lotes(id), cantidad REAL NOT NULL CHECK(cantidad>0), coste_unitario REAL NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS configuracion(clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
 """
+
+# Columns added after a table was first released. init_db adds the missing ones,
+# so existing rows take the default: earlier production was always confirmed.
+ADDED_COLUMNS = {
+    "insumos": {"proveedor_id": "INTEGER REFERENCES proveedores(id) ON DELETE SET NULL"},
+    "recetas": {"activo": "INTEGER NOT NULL DEFAULT 1"},
+    "produccion": {
+        "estado": "TEXT NOT NULL DEFAULT 'confirmada' CHECK(estado IN ('planificada','confirmada','cancelada'))",
+        "cantidad_objetivo": "REAL",
+        "responsable": "TEXT NOT NULL DEFAULT ''",
+        "coste_ingredientes": "REAL",
+    },
+}
+
 
 def get_db():
     """Return the SQLite connection bound to the current Flask app context."""
@@ -53,6 +71,11 @@ def init_db(database_path):
     try:
         connection.execute("PRAGMA foreign_keys=ON")
         connection.executescript(SCHEMA)
+        for table, columns in ADDED_COLUMNS.items():
+            existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
         old_columns = {row[1] for row in connection.execute("PRAGMA table_info(compras)").fetchall()}
         legacy_columns = {"fecha", "proveedor", "insumo_id", "cantidad", "coste_total", "lote_id"}
         if legacy_columns.issubset(old_columns):
@@ -97,6 +120,19 @@ def rows(sql, args=()):
 
 def one(sql, args=()):
     return get_db().execute(sql, args).fetchone()
+
+
+@contextmanager
+def transaction():
+    """Commit everything done inside the block, or nothing if it raises."""
+    connection = get_db()
+    connection.execute("BEGIN IMMEDIATE")
+    try:
+        yield connection
+    except BaseException:
+        connection.rollback()
+        raise
+    connection.commit()
 
 
 def record_movement(kind, reference, detail):

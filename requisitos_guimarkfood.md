@@ -1,126 +1,129 @@
-# Documento de requerimientos — GuiMarkFood
+# Requirements document — GuiMarkFood
 
-**Versión:** 1.1 (módulo Compras desarrollado)  
-**Fecha:** 16 de diciembre de 2026  
-**Estado:** Alcance inicial validado; módulo Compras implementado; parámetros restantes configurables
+**Version:** 1.3 (all modules in scope implemented; operation without internet confirmed)  
+**Date:** 31 December 2026  
+**Status:** Initial scope validated and implemented; operating parameters configurable
 
-## 1. Propósito
+## 1. Purpose
 
-Definir una aplicación web en Python para ayudar a GuiMarkFood, una rotisería, a controlar insumos, compras, lotes, recetas, producción, ventas, costos y alertas desde un sitio central.
+Define a Python web application to help GuiMarkFood, a rotisserie, control ingredients, purchases, lots, recipes, production, sales, costs and alerts from one central place.
 
-## 2. Identidad de empresa y producto
+## 2. Company and product identity
 
-- **Marca:** GuiMarkFood.
-- **Actividad:** elaboración y venta de comidas preparadas tipo rotisería.
-- **Personalidad propuesta:** cercana, apetitosa, confiable, ordenada y moderna.
-- **Experiencia visual propuesta:** interfaz clara y cálida; tonos crema como base, rojo tomate como color de acción y verde hierba para frescura/estados correctos. Tipografía legible y fotografías de producto cuando estén disponibles.
-- **Nombre de la aplicación:** GuiMarkFood Gestión (provisional).
-- **Tono de comunicación:** español claro, directo y amable; fechas y moneda configurables.
+- **Brand:** GuiMarkFood.
+- **Activity:** preparation and sale of rotisserie-style ready meals.
+- **Proposed personality:** approachable, appetizing, trustworthy, orderly and modern.
+- **Proposed visual experience:** clear, warm interface; cream tones as a base, tomato red as the action color and grass green for freshness/correct states. Legible typography and product photographs when available.
+- **Application name:** GuiMarkFood Gestión (provisional).
+- **Tone of communication:** clear, direct and friendly Spanish; configurable dates and currency.
 
-## 3. Usuarios y permisos
+## 3. Users and permissions
 
-Primera versión para un único local y uso interno. Se prevé acceso desde la red local; la gestión de usuarios/permisos queda fuera del MVP mientras no se solicite acceso remoto o varios operadores con permisos diferenciados. Las operaciones que cambian existencias deben quedar registradas.
+Simple application for a single shop and internal use, operated by **one person at a time**. Concurrent use, simultaneous users and several running instances are out of scope. It may be opened from another device on the local network under the same condition. User and permission management stays out of the MVP unless remote access or several operators with different permissions are requested. Operations that change stock must be recorded.
 
-## 4. Alcance funcional
+## 4. Functional scope
 
 ### 4.1 Dashboard
-- Mostrar un resumen configurable de inventario, compras, producción, ventas, costos y alertas.
-- Resaltar tareas pendientes y productos/lotes próximos a vencer.
-- Permitir navegar desde cada indicador al módulo relacionado.
+- Show a configurable summary of inventory, purchases, production, sales, costs and alerts.
+- Highlight pending tasks and products/lots close to expiring.
+- Allow navigation from each indicator to its related module.
 
-### 4.2 Insumos
-- Alta, consulta, edición y baja lógica de insumos.
-- Registrar nombre, categoría, unidad de medida, proveedor habitual y stock mínimo; otros campos (código, precio, alérgenos) por validar.
-- Consultar existencias y movimientos con trazabilidad.
+### 4.2 Ingredients
+- Create, view, edit and logically deactivate ingredients.
+- Record name, category, unit of measure, usual supplier and minimum stock; other fields (code, price, allergens) to be validated.
+- View stock and movements with traceability.
 
-### 4.3 Compras
-- Mantener un directorio de proveedores con datos comerciales y de contacto.
-- Registrar una compra con proveedor, fecha, referencia de factura/documento, notas y varias líneas de insumos, cantidad, unidad y coste.
-- Guardar compras como pendientes; no modificar existencias hasta confirmar la recepción.
-- Al recibir, crear un lote por línea con código y vencimiento cuando se informen, aumentar existencias y registrar el movimiento en una única transacción.
-- Permitir editar o cancelar compras pendientes. Evitar recibir o cancelar más de una vez; las compras recibidas no se editan ni cancelan en esta primera fase.
-- Consultar y filtrar historial por proveedor, referencia y estado (pendiente, recibida o cancelada), con importes y detalle.
-- Conservar y migrar el historial de compras de la versión inicial sin duplicar lotes o existencias.
-- Registrar costes operativos en EUR; el módulo no desglosa IVA ni sustituye la contabilidad.
+### 4.3 Purchases
+- Maintain a supplier directory with business and contact details.
+- Register a purchase with supplier, date, invoice/document reference, notes and several lines of ingredients, quantity, unit and cost.
+- Save purchases as pending; do not change stock until receipt is confirmed.
+- On receipt, create one lot per line with code and expiration date when provided, increase stock and record the movement in a single transaction.
+- Allow pending purchases to be edited or cancelled. Prevent receiving or cancelling more than once; received purchases cannot be edited or cancelled in this first phase.
+- View and filter history by supplier, reference and state (pending, received or cancelled), with amounts and detail.
+- Keep and migrate the purchase history of the initial version without duplicating lots or stock.
+- Record operational costs in EUR; the module does not break down VAT or replace accounting.
 
-### 4.4 Lotes y vencimientos
-- Identificar existencias por lote, cantidad disponible, fecha de ingreso y vencimiento.
-- Consultar lotes por insumo y priorizar el consumo de los que vencen primero (FEFO), sujeto a confirmación.
-- Registrar ajustes, mermas y descartes con motivo.
+### 4.4 Lots and expiration dates
+- Identify stock by lot, available quantity, entry date and expiration date.
+- View lots by ingredient and prioritize consumption of those that expire first (FEFO), subject to confirmation. Expired lots are not used in production.
+- Record adjustments, waste and disposals with a reason.
 
-### 4.5 Recetas y OCR
-- Crear recetas con ingredientes, cantidades, unidades, rendimiento y pasos de elaboración.
-- Calcular cantidades de ingredientes para el rendimiento deseado y estimar costo con los precios de insumos disponibles.
-- Permitir cargar una imagen o documento de receta y extraer texto mediante OCR para revisión antes de guardarlo.
-- El usuario debe poder corregir el resultado OCR; no se asumirán cantidades/unidades dudosas como definitivas.
+### 4.5 Recipes and OCR
+- Create recipes with ingredients, quantities, units, yield and preparation steps.
+- Calculate ingredient quantities for the desired yield and estimate cost with available ingredient prices.
+- Allow a recipe image or document to be uploaded and its text extracted by OCR for review before saving.
+- The user must be able to correct the OCR result; doubtful quantities/units will not be assumed to be final.
 
-### 4.6 Producción
-- Crear órdenes/registros de producción vinculados a una receta, cantidad objetivo, fecha y responsable.
-- Descontar ingredientes/lotes al confirmar la producción y registrar el rendimiento real y las mermas.
-- Incorporar el producto elaborado al inventario de productos terminados.
-- Admitir unidades, porciones y peso mediante unidades de medida configurables.
+### 4.6 Production
+- Create production orders/records linked to a recipe, target quantity, date and person responsible.
+- Deduct ingredients/lots when production is confirmed, and record actual yield and waste.
+- Add the prepared product to finished product inventory.
+- Support units, portions and weight through configurable units of measure.
 
-### 4.7 Ventas
-- Registrar ventas con productos, cantidades, precios, fecha y medio de pago.
-- Consultar ventas e ingresos por período y producto.
-- Registro manual de ventas. No incluye caja/POS, tickets, facturación electrónica ni pasarela de pago en la primera versión.
+### 4.7 Sales
+- Register sales with products, quantities, prices, date and payment method.
+- View sales and income by period and product.
+- Manual sales registration. The first version does not include a till/POS, receipts, electronic invoicing or a payment gateway.
 
-### 4.8 Costeo
-- Estimar costo por receta y por unidad/ración usando cantidades y costos de compra.
-- Mostrar fecha/base de precios usada y permitir comparar costo con precio de venta para visualizar margen estimado.
-- El método de valoración de inventario y tratamiento de costos indirectos quedan por definir.
+### 4.8 Costing
+- Estimate cost per recipe and per unit/portion using purchase quantities and costs.
+- Show the date/price basis used and allow cost to be compared with the sale price to view the estimated margin.
+- Ingredients are valued at the weighted average cost of received lots. Indirect costs are excluded; their treatment remains to be defined.
 
-### 4.9 Alertas
-- Avisar sobre stock bajo, vencimientos próximos, lotes vencidos y tareas/órdenes pendientes.
-- Permitir definir umbrales y período de anticipación.
-- Mostrar alertas dentro de la web y permitir su envío por correo electrónico (SMTP configurable).
+### 4.9 Alerts
+- Warn about low stock, upcoming expiration dates, expired lots and pending tasks/orders.
+- Allow thresholds and the notice period to be defined.
+- Show alerts in the web application and allow them to be sent by email (configurable SMTP).
 
-## 5. Requerimientos generales
+## 5. General requirements
 
-- Aplicación web adaptable a escritorio, tableta y móvil.
-- Interfaz en español y manejo consistente de fechas, unidades y moneda.
-- Validar datos y mostrar errores comprensibles; confirmar operaciones que afecten inventario.
-- Mantener historial de movimientos de inventario y usuario/fecha de las operaciones relevantes.
-- Proteger el acceso mediante inicio de sesión si la aplicación se expondrá a más de un usuario o fuera del equipo local.
-- Copias de seguridad y despliegue deben definirse antes de uso con datos reales.
+- Web application that adapts to desktop, tablet and mobile.
+- Interface in Spanish, with consistent handling of dates, units and currency.
+- All project documentation in English.
+- Local operation without internet access. Email is the only optional feature that needs a reachable server.
+- Simple, non-concurrent use: prefer simple solutions and do not add infrastructure for simultaneous access.
+- Validate data and show understandable errors; confirm operations that affect inventory.
+- Keep a history of inventory movements and the user/date of relevant operations.
+- Protect access with a login if the application will be exposed to more than one user or outside the local computer.
+- Backups and deployment must be defined before use with real data.
 
-## 6. Propuesta técnica inicial
+## 6. Initial technical proposal
 
-- **Backend:** Python con Flask.
-- **Persistencia:** SQLite para la primera instalación de un local, con esquema preparado para migrar si el despliegue compartido lo requiere.
-- **Interfaz:** HTML/CSS adaptable con plantillas del servidor; JavaScript solo donde aporte interacción.
-- **OCR:** carga de imágenes y PDF; extraer texto con herramientas locales configuradas y exigir revisión humana antes de guardar receta.
-- **Despliegue:** equipo local o servidor de la red interna del local.
-- **Moneda y región:** España, EUR, zona horaria Europe/Madrid.
+- **Backend:** Python with Flask.
+- **Persistence:** SQLite for the first single-shop installation, with a schema prepared for migration if shared deployment requires it.
+- **Interface:** responsive HTML/CSS with server templates; JavaScript only where it adds interaction.
+- **OCR:** image and PDF upload; extract text with configured local tools and require human review before saving a recipe.
+- **Deployment:** local computer or a server on the shop's internal network, without internet access.
+- **Currency and region:** Spain, EUR, Europe/Madrid time zone.
 
-## 7. Fuera de alcance provisional
+## 7. Provisionally out of scope
 
-Aplicación móvil nativa, integración contable/fiscal, facturación electrónica, pedidos en línea, sincronización con marketplaces y automatización de pagos, hasta que se confirmen como necesidades.
+Concurrent or multi-user operation, native mobile application, accounting/tax integration, electronic invoicing, online orders, marketplace synchronization and payment automation, until they are confirmed as needs.
 
-## 8. Decisiones confirmadas y parámetros operativos
+## 8. Confirmed decisions and operating parameters
 
-- Un solo local, uso interno.
-- Ventas manuales; sin POS ni facturación en esta fase.
-- Se gestiona inventario de insumos y productos terminados.
-- País y moneda: España y EUR.
-- OCR de fotos/PDF con revisión humana.
-- Alertas visibles en la web y envío por correo.
-- Primera entrega con persistencia en base de datos.
-- Identidad visual a crear desde cero según la propuesta de este documento.
-- Quedan como configuración al instalar: unidades concretas utilizadas, umbrales de stock y vencimiento, proveedor SMTP y destinatario de avisos.
+- A single shop, internal use, one person at a time without concurrency.
+- Manual sales; no POS or invoicing in this phase.
+- Inventory is managed for ingredients and finished products.
+- Country and currency: Spain and EUR.
+- OCR of photos/PDFs with human review.
+- Alerts visible in the web application and, optionally, sent by email.
+- First delivery with database persistence.
+- Visual identity to be created from scratch following the proposal in this document.
+- Left as installation settings: specific units used, stock and expiration thresholds, SMTP provider and alert recipient.
 
-## 9. Criterios iniciales de aceptación
+## 9. Initial acceptance criteria
 
-- Cada módulo del alcance aparece en la navegación y permite completar sus operaciones principales.
-- Una compra recibida incrementa inventario y registra el lote/vencimiento indicado.
-- Guardar una compra pendiente no altera el inventario; confirmar su recepción actualiza todas sus líneas una sola vez.
-- Una compra puede incluir varios insumos, proveedor, referencia y coste; el historial permite consultar y filtrar su estado.
-- Una producción confirmada descuenta los ingredientes y deja registro de rendimiento/mermas.
-- El costo estimado de una receta se recalcula al cambiar cantidades o costos de insumos.
-- Una receta importada por OCR puede revisarse y corregirse antes de incorporarse al catálogo.
-- Las alertas de stock y vencimiento se pueden consultar desde el dashboard y el módulo de alertas.
-- La interfaz mantiene legibilidad y uso correcto en móvil y escritorio.
+- Every module in scope appears in the navigation and allows its main operations to be completed.
+- A received purchase increases inventory and records the given lot/expiration date.
+- Saving a pending purchase does not alter inventory; confirming its receipt updates all its lines only once.
+- A purchase can include several ingredients, supplier, reference and cost; the history allows its state to be viewed and filtered.
+- Confirmed production deducts ingredients and leaves a record of yield/waste.
+- The estimated cost of a recipe is recalculated when ingredient quantities or costs change.
+- A recipe imported by OCR can be reviewed and corrected before being added to the catalogue.
+- Stock and expiration alerts can be viewed from the dashboard and the alerts module.
+- The interface remains legible and usable on mobile and desktop.
 
 ---
 
-Este documento recoge las decisiones confirmadas. Los parámetros operativos se podrán ajustar al instalar el sistema y antes de cargar datos reales.
+This document records the confirmed decisions. Operating parameters can be adjusted when installing the system and before loading real data.

@@ -11,6 +11,9 @@ __pycache__/
 # Local secrets and machine-specific settings
 config.py
 config.local.py
+.envrc
+.netrc
+.pypirc
 .env
 .env.*
 !.env.example
@@ -32,6 +35,11 @@ logs/
 *.db
 *.sqlite
 *.sqlite3
+*.sqlite3-*
+*.sqlite-*
+*.db-*
+*.sql
+*.dump
 
 # Private keys and local cloud/SSH configuration
 *.pem
@@ -40,9 +48,47 @@ logs/
 *.pfx
 id_rsa
 id_ed25519
+*.crt
+*.cer
+*.jks
+*.keystore
+*.kdbx
 .aws/
 .ssh/
 .kube/
+
+# Backups, exports and temporary files
+*.bak
+*.backup
+*.old
+*.orig
+*.tmp
+*.swp
+*~
+*.zip
+*.7z
+*.rar
+*.tar
+*.gz
+backup*/
+
+# Editors, assistants and operating system
+.vscode/
+.idea/
+*.code-workspace
+.claude/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Private security audit reports
+audits/
+
+# OCR language models
+*.traineddata
+
+# Packages downloaded for offline installation
+wheels/
 
 # Build output
 build/

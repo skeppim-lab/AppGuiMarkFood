@@ -1,26 +1,26 @@
-# Decisión 0001: ciclo de vida de compras
+# Decision 0001: purchase lifecycle
 
-**Estado:** Aceptada para la primera versión  
-**Fecha:** 16 de diciembre de 2026
+**Status:** Accepted for the first version  
+**Date:** 16 December 2026
 
-## Contexto
+## Context
 
-La primera implementación añadía existencias en el mismo momento en que se guardaba una compra. Eso podía contar productos que todavía no habían llegado y vinculaba una compra completa a un solo insumo. Compras debe crecer sin comprometer la trazabilidad del inventario ni mezclar el pedido con su recepción física.
+The first implementation added stock at the moment a purchase was saved. That could count products that had not arrived yet, and it tied a whole purchase to a single ingredient. Purchases must grow without compromising inventory traceability or mixing the order with its physical receipt.
 
-## Decisión
+## Decision
 
-- Separar una compra (cabecera) de sus líneas y mantener proveedores en un catálogo propio.
-- Crear las compras en estado **pendiente**. Guardarlas o editarlas no altera existencias.
-- Confirmar la recepción como una única transacción SQLite: validar estado, crear un lote por línea, registrar cantidades recibidas, cambiar el estado y escribir el movimiento de auditoría.
-- Permitir editar o cancelar solo compras pendientes. La recepción y cancelación son acciones de una sola vez.
-- Registrar en el lote la fecha real de recepción, el código y vencimiento indicados, el coste unitario y la referencia de compra.
-- Mantener SQLite y los modelos delgados de cabecera/línea en esta fase. El blueprint de Compras mantiene las rutas del módulo separadas del resto de la aplicación.
-- Migrar los registros del esquema anterior usando una referencia única al ID legado. La migración no vuelve a sumar stock: reutiliza el lote que ya se había creado.
+- Separate a purchase (header) from its lines and keep suppliers in their own catalogue.
+- Create purchases in the **pending** state (`borrador` in the database). Saving or editing them does not change stock.
+- Confirm receipt as a single SQLite transaction: validate the state, create one lot per line, record received quantities, change the state and write the audit movement.
+- Allow only pending purchases to be edited or cancelled. Receipt and cancellation are one-time actions.
+- Record on the lot the actual receipt date, the given code and expiration date, the unit cost and the purchase reference.
+- Keep SQLite and thin header/line models in this phase. The Purchases blueprint keeps the module's routes separate from the rest of the application.
+- Migrate records from the previous schema using a unique reference to the legacy ID. The migration does not add stock again: it reuses the lot that had already been created.
 
-## Consecuencias
+## Consequences
 
-- Se distingue claramente pedido pendiente de inventario disponible.
-- El detalle de compra permite varias materias primas y mantiene trazabilidad hasta lotes.
-- La recepción parcial, adjuntos de factura, desglose de IVA y métodos contables quedan para una iteración futura sin cambiar el límite de responsabilidad entre compra y recepción.
-- Los importes son operativos en EUR y se usan como coste unitario introducido; no constituyen un registro fiscal ni desglosan IVA.
-- Al migrar desde una versión anterior, se conserva la tabla original como histórico técnico y se crea una representación consultable en el nuevo modelo.
+- Pending orders are clearly distinguished from available inventory.
+- Purchase detail supports several raw materials and keeps traceability down to lots.
+- Partial receipt, invoice attachments, VAT breakdown and accounting methods are left for a future iteration, without changing the boundary of responsibility between purchase and receipt.
+- Amounts are operational, in EUR, and are used as the entered unit cost; they are not a tax record and do not break down VAT.
+- When migrating from an earlier version, the original table is kept as technical history and a queryable representation is created in the new model.
