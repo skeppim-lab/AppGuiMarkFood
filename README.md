@@ -1,6 +1,39 @@
 # GuiMarkFood · Rotisserie management
 
+[![CI](https://github.com/skeppim-lab/AppGuiMarkFood/actions/workflows/ci.yml/badge.svg)](https://github.com/skeppim-lab/AppGuiMarkFood/actions/workflows/ci.yml)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+
 Local web application for running a rotisserie in Spain. It covers a dashboard, ingredients, purchases, lots and expiration dates, recipes with OCR, production orders, finished products, sales, costing and alerts. Purchases include suppliers, multi-line orders, controlled receiving and lot traceability.
+
+![Dashboard with indicators, pending tasks and lots to review](docs/images/dashboard.png)
+
+| Production order with its lots | Recipe cost and margin |
+| --- | --- |
+| ![Pending production order showing the lots to be used](docs/images/production.png) | ![Recipe cost, sale price and margin](docs/images/costing.png) |
+
+The screenshots use fictitious data.
+
+## Technical highlights
+
+- **Stack:** Python, Flask and SQLite, with server-rendered pages and plain JavaScript. No external resources: it runs without internet.
+- **Traceability:** each production records the lots consumed and their cost. Lots that expire first are used first, and expired lots are never used.
+- **Data integrity:** operations that change stock are atomic; an error halfway leaves nothing half-saved.
+- **Local OCR:** recipes are read from photos and PDFs with Tesseract, on the same computer.
+- **Tests:** 66 functional, integration, regression and security tests, run by GitHub Actions on two Python versions.
+- **Security:** protection against cross-site requests and DNS rebinding, a Content Security Policy and dependencies locked with hashes. See [SECURITY.md](SECURITY.md).
+- **Documented decisions:** the reasons behind the main choices are recorded in [docs/decisions/](docs/decisions/).
+
+```mermaid
+flowchart LR
+    S[Supplier] --> P[Purchase] -->|receipt| L[Lots]
+    L -->|earliest expiration first| O[Production order]
+    R[Recipe] --> O
+    O --> F[Finished product] --> V[Sale]
+    L --> C[Costing]
+    R --> C
+    L --> A[Alerts]
+    F --> A
+```
 
 ## Intended use
 
