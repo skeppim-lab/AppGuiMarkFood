@@ -16,7 +16,7 @@ from ui import NAV
 
 class IntegrationTests(AppTestCase):
     def test_supplier_to_sale_flow(self):
-        self.submit("/compras/proveedores", {"nombre": "Molino Norte"})
+        self.submit("/compras/proveedores", {"nombre": "Proveedor de prueba 01"})
         supplier_id = self.scalar("SELECT id FROM proveedores")
         flour = self.add_ingredient("Harina", supplier_id=supplier_id)
         oil = self.add_ingredient("Aceite")

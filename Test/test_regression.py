@@ -131,6 +131,7 @@ class RegressionTests(AppTestCase):
             with self.subTest(path=path):
                 html = self.client.get(path).get_data(as_text=True)
                 self.assertNotIn(attack, html)
+                self.assertIn("Proyecto educativo", html)
                 self.assertNotRegex(html, r"&amp;(#\d+|[a-z]+);")
                 self.assertEqual(re.findall(r"(?:https?:)?//[a-z0-9-]+\.[a-z]+", html), [], "External resource")
 

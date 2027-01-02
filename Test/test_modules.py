@@ -226,7 +226,7 @@ class ProductTests(AppTestCase):
 class ProductionTests(AppTestCase):
     def test_pending_order_changes_inventory_only_when_confirmed(self):
         flour, recipe, product = self.stocked_kitchen("10", "2")
-        order = self.plan(recipe, product, "6", responsable="Ana", fecha=days_from_today(3))
+        order = self.plan(recipe, product, "6", responsable="Responsable de prueba", fecha=days_from_today(3))
         self.assertEqual(self.lot_stock(), {"HAR-1": 10.0})
         self.assertEqual(self.scalar("SELECT stock FROM productos"), 0.0)
         self.assertIn("HAR-1: 6 kg", self.get(f"/produccion/{order}"))
@@ -238,10 +238,10 @@ class ProductionTests(AppTestCase):
         self.assertEqual(self.scalar("SELECT stock FROM productos"), 4.0)
         self.assertEqual(
             self.query("SELECT estado,cantidad_objetivo,cantidad,merma,responsable,coste_ingredientes,fecha FROM produccion"),
-            [("confirmada", 6.0, 5.0, 1.0, "Ana", 12.0, TODAY)],
+            [("confirmada", 6.0, 5.0, 1.0, "Responsable de prueba", 12.0, TODAY)],
         )
         page = self.get(f"/produccion/{order}")
-        for expected in ("Rendimiento 83 %", "HAR-1", "€12.00", "Ana"):
+        for expected in ("Rendimiento 83 %", "HAR-1", "€12.00", "Responsable de prueba"):
             self.assertIn(expected, page)
         self.assertIn(f"Producción #{order:04d}", self.get(f"/insumos/{flour}"))
 
@@ -368,15 +368,15 @@ class AlertTests(AppTestCase):
 
 class SupplierAndMovementTests(AppTestCase):
     def test_supplier_can_be_edited_and_deactivated(self):
-        for name in ("Molino", "Granja"):
+        for name in ("Proveedor de prueba 01", "Proveedor de prueba 02"):
             self.submit("/compras/proveedores", {"nombre": name})
-        self.submit("/compras/proveedores/1/editar", {"nombre": "Molino Sur", "telefono": "600", "activo": "1"})
-        self.assertIn("Molino Sur", self.get("/compras/nueva"))
-        self.reject("/compras/proveedores/1/editar", {"nombre": "Granja", "activo": "1"}, "Ya existe un proveedor")
+        self.submit("/compras/proveedores/1/editar", {"nombre": "Proveedor de prueba 03", "telefono": "600", "activo": "1"})
+        self.assertIn("Proveedor de prueba 03", self.get("/compras/nueva"))
+        self.reject("/compras/proveedores/1/editar", {"nombre": "Proveedor de prueba 02", "activo": "1"}, "Ya existe un proveedor")
         self.reject("/compras/proveedores/1/editar", {"nombre": " ", "activo": "1"}, "obligatorio")
-        self.submit("/compras/proveedores/1/editar", {"nombre": "Molino Sur"})
-        self.assertNotIn("Molino Sur", self.get("/compras/nueva"))
-        self.assertIn("Molino Sur", self.get("/compras/proveedores"))
+        self.submit("/compras/proveedores/1/editar", {"nombre": "Proveedor de prueba 03"})
+        self.assertNotIn("Proveedor de prueba 03", self.get("/compras/nueva"))
+        self.assertIn("Proveedor de prueba 03", self.get("/compras/proveedores"))
 
     def test_movements_can_be_filtered(self):
         self.buy(self.add_ingredient(), "10", "1", "HAR-1")

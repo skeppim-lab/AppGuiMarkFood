@@ -63,7 +63,7 @@ class PurchasesFunctionalTests(unittest.TestCase):
         finally:
             con.close()
 
-    def create_supplier(self, name="Distribuciones Norte"):
+    def create_supplier(self, name="Proveedor de prueba 01"):
         response = self.client.post(
             "/compras/proveedores",
             data={"nombre": name, "cif": "", "telefono": "", "email": "", "notas": ""},
@@ -206,12 +206,12 @@ class PurchasesFunctionalTests(unittest.TestCase):
         self.assertEqual(self.db_rows("SELECT COUNT(*) FROM compras_lineas")[0][0], 0)
 
     def test_supplier_duplicate_is_rejected_and_supplier_is_searchable(self):
-        self.create_supplier("Frutas del Barrio")
-        duplicate = self.client.post("/compras/proveedores", data={"nombre": "Frutas del Barrio"})
+        self.create_supplier("Proveedor de prueba 02")
+        duplicate = self.client.post("/compras/proveedores", data={"nombre": "Proveedor de prueba 02"})
 
         self.assertEqual(duplicate.status_code, 200)
         self.assertIn(b"ya exista un proveedor", duplicate.data)
-        self.assertEqual(self.db_rows("SELECT COUNT(*) FROM proveedores WHERE nombre=?", ("Frutas del Barrio",))[0][0], 1)
+        self.assertEqual(self.db_rows("SELECT COUNT(*) FROM proveedores WHERE nombre=?", ("Proveedor de prueba 02",))[0][0], 1)
 
         self.create_purchase(reference="FACTURA-FDB-9")
         filtered = self.client.get("/compras?q=FACTURA-FDB-9&estado=borrador")
@@ -242,7 +242,7 @@ class LegacyPurchaseMigrationTests(unittest.TestCase):
             con.execute(
                 "INSERT INTO lotes(id,insumo_id,codigo,fecha_entrada,vencimiento,cantidad_inicial,cantidad,coste_unitario,origen) VALUES(1,1,'OLD-01','2026-12-01','2027-01-10',10,6,1.25,'Compra')"
             )
-            con.execute("INSERT INTO compras(id,fecha,proveedor,insumo_id,cantidad,coste_total,lote_id) VALUES(1,'2026-12-01','Molino Norte',1,10,12.5,1)")
+            con.execute("INSERT INTO compras(id,fecha,proveedor,insumo_id,cantidad,coste_total,lote_id) VALUES(1,'2026-12-01','Proveedor de prueba 03',1,10,12.5,1)")
             con.commit()
             con.close()
 
@@ -253,7 +253,7 @@ class LegacyPurchaseMigrationTests(unittest.TestCase):
             try:
                 self.assertEqual(con.execute("SELECT COUNT(*) FROM compras_cabecera WHERE legado_id=1").fetchone()[0], 1)
                 self.assertEqual(con.execute("SELECT COUNT(*) FROM compras_lineas WHERE compra_id=(SELECT id FROM compras_cabecera WHERE legado_id=1)").fetchone()[0], 1)
-                self.assertEqual(con.execute("SELECT COUNT(*) FROM proveedores WHERE nombre='Molino Norte'").fetchone()[0], 1)
+                self.assertEqual(con.execute("SELECT COUNT(*) FROM proveedores WHERE nombre='Proveedor de prueba 03'").fetchone()[0], 1)
                 self.assertEqual(con.execute("SELECT cantidad FROM lotes WHERE id=1").fetchone()[0], 6)
             finally:
                 con.close()

@@ -22,7 +22,7 @@ Every file has the same top level. The payload always goes in `data`.
   "created_at": "2026-12-31T10:30:00Z",
   "data": {
     "suppliers": [
-      {"id": 1, "nombre": "Molino Norte", "activo": true}
+      {"id": 1, "nombre": "Proveedor de prueba 01", "activo": true}
     ]
   }
 }

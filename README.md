@@ -50,6 +50,7 @@ All project documentation is written in English. The application interface is in
 | [CHANGELOG.md](CHANGELOG.md) | Record of work and improvements |
 | [CONFIGURATION.md](CONFIGURATION.md) | Settings, credentials and permissions |
 | [SECURITY.md](SECURITY.md) | Security model and reporting |
+| [PRIVACY.md](PRIVACY.md) | What is stored, where and how to delete it |
 | [docs/MODULES.md](docs/MODULES.md) | Technical documentation of each module |
 | [Test/TEST_CASES.md](Test/TEST_CASES.md) | Automated test catalogue |
 | [requisitos_guimarkfood.md](requisitos_guimarkfood.md) | Requirements |
@@ -182,6 +183,18 @@ Routes, tables, transactions and known limitations are described in [docs/MODULE
 ## GuiMarkFood identity
 
 The interface creates the visual identity from scratch: a warm, approachable brand, a stamp-like "G" symbol, a cream base, tomato red for actions, grass green for correct states and legible system typography. It is designed for desktop, tablet and mobile.
+
+## About this project
+
+**Purpose.** This is a personal, educational project that I publish as part of my developer portfolio, without commercial purposes. GuiMarkFood is a brand I invented for it; it is not a real business.
+
+**Data.** The people, suppliers and records in the tests, examples and screenshots are fictitious and were created with the help of AI. Any resemblance to real people or organisations is a coincidence. If you believe that something refers to you, please open an issue without including personal data, and I will review it.
+
+**Use of AI.** Much of the development was assisted by AI tools. I defined the requirements and confirmed the main decisions, and I have personally reviewed and tested part of the application. Automated tests cover the main workflows, but it may still contain errors.
+
+**Your data.** The application stores what you enter, unencrypted, in the `data/` folder of your computer. This can include supplier contact details and the names of people responsible for production. It sends nothing outside, except alert emails if you configure them. If you enter real information, you are responsible for how you use and protect it. See [PRIVACY.md](PRIVACY.md).
+
+This notice does not change the terms of the [license](LICENSE).
 
 ## License
 

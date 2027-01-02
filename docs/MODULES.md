@@ -193,7 +193,7 @@ Confirming consumes the ingredients for the **planned** quantity and adds the **
 
 ## `ui.py`: layout
 
-`page(title, active, body, **context)` renders the module's body template and inserts it in the shared layout with navigation (`NAV`), date and flash messages. `body` must be a trusted template written in the code: pass user data through `context`, which is escaped, and never concatenate it into `body`.
+`page(title, active, body, **context)` renders the module's body template and inserts it in the shared layout with navigation (`NAV`), date, flash messages and the notice about the educational purpose. `body` must be a trusted template written in the code: pass user data through `context`, which is escaped, and never concatenate it into `body`.
 
 ## `Test/` and `scripts/`
 

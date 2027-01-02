@@ -4,6 +4,8 @@
 **Date:** 31 December 2026  
 **Status:** Initial scope validated and implemented; operating parameters configurable
 
+> GuiMarkFood is an invented brand. This document describes a fictitious business for an educational project.
+
 ## 1. Purpose
 
 Define a Python web application to help GuiMarkFood, a rotisserie, control ingredients, purchases, lots, recipes, production, sales, costs and alerts from one central place.

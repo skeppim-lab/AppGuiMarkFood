@@ -9,6 +9,7 @@ The project has no numbered releases yet; earlier work is grouped by date from t
 ### Added
 
 - AGPL-3.0 license.
+- Notice about educational purpose, fictitious data and use of AI, in the README and the application, and `PRIVACY.md`.
 - README overview with screenshots, technical highlights and CI status.
 - Automated functional tests for purchases, their catalogue and the test automation skill.
 - Ten integration tests covering the flow from supplier to sale.
@@ -43,6 +44,7 @@ The project has no numbered releases yet; earlier work is grouped by date from t
 
 ### Changed
 
+- Sample names in tests and examples are now clearly fictitious.
 - Python 3.11 is now the minimum version.
 - All documentation is now in English. The interface remains in Spanish.
 - `api.py` was split into one file per functional module.
